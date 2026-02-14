@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Fix my FIX - FIX Message Generator for Avaloq</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="shortcut icon" href="Fix my FIX_fichiers/fix_icon.png">
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <h1>Fix my FIX</h1>
+            <div class="header-actions">
+                <nav class="nav-links">
+                    <button class="nav-link active" onclick="app.showSection('read')" id="navRead">Read</button>
+                    <button class="nav-link" onclick="app.showSection('generate')" id="navGenerate">Generate</button>
+                </nav>
+                <button class="help-btn" id="helpBtn" aria-label="Show help">
+                    <img src="Fix my FIX_fichiers/fix_icon.png" alt="FIX Icon" width="40" height="40">
+                    <span class="version-badge" id="versionBadge">v1.3.00</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- READ SECTION -->
+        <section id="readSection" class="app-section">
+            <div class="intro-section compact">
+                <p class="intro-text">Enter your FIX message and press <strong>Read</strong> to decode it. Click the FIX icon for help.</p>
+                <div class="config-inline">
+                    <label for="delimiterCodeIn">Delimiter IN:</label>
+                    <input type="number" id="delimiterCodeIn" name="delimiterCodeIn" value="46" min="0" max="255" aria-describedby="delimiterInHelp" title="ASCII code (default: 46 = '.')">
+                    <label for="delimiterCodeOut">OUT:</label>
+                    <input type="number" id="delimiterCodeOut" name="delimiterCodeOut" value="10" min="0" max="255" aria-describedby="delimiterOutHelp" title="ASCII code (default: 10 = newline)">
+                </div>
+            </div>
+
+            <div class="input-section">
+                <h2>FIX Message Input</h2>
+                <div class="input-wrapper">
+                    <textarea 
+                        id="inputFix" 
+                        name="inputFix" 
+                        rows="8" 
+                        placeholder="Paste your FIX message here (e.g., 8=FIXT.1.1|9=123|35=A|...)"
+                        aria-label="FIX message input"></textarea>
+                </div>
+                <div class="button-group-center">
+                    <button id="fillDefaultBtn" class="btn btn-secondary btn-large" onclick="app.fillDefaultValue()">
+                        <span>📝 Fill with Default</span>
+                    </button>
+                    <button id="readtags" class="btn btn-primary btn-large" onclick="app.readFIX()">
+                        <span>📖 Read & Parse</span>
+                    </button>
+                    <button id="continueBtnTop" class="btn btn-success btn-large" onclick="app.showSection('generate')" style="display: none;">
+                        <span>→ Continue to Generation</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="parsed-section" id="parsedSection" style="display: none;">
+                <div class="section-header">
+                    <h2>Parsed FIX Message</h2>
+                    <p class="success-message">✓ Message parsed successfully! Review the tags below and proceed to generation.</p>
+                </div>
+                
+                <div class="table-panel">
+                    <div class="panel-header">
+                        <h3>Original Message Tags</h3>
+                        <div class="button-group">
+                            <button id="fixbtn" class="btn btn-small" onclick="app.generateFix('original')">Generate FIX</button>
+                            <button id="continueBtn" class="btn btn-small btn-success" onclick="app.showSection('generate')">
+                                Continue to Generation →
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table id="tagstable" class="tags-table">
+                            <thead>
+                                <tr>
+                                    <th>Description</th>
+                                    <th>Tag</th>
+                                    <th>Value</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="output-section" id="outputSection" style="display: none;">
+                    <div class="output-header">
+                        <h3>Generated FIX Message</h3>
+                        <button id="copyBtnRead" class="btn btn-secondary" onclick="app.copyToClipboard()">
+                            <span>📋 Copy</span>
+                        </button>
+                    </div>
+                    <textarea 
+                        id="resultFixRead" 
+                        name="resultFixRead" 
+                        rows="15" 
+                        readonly
+                        aria-label="Generated FIX message output"></textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- GENERATE SECTION -->
+        <section id="generateSection" class="app-section" style="display: none;">
+            <div class="intro-section" id="noDataSection">
+                <div class="alert alert-info">
+                    <h3>No Parsed Data Found</h3>
+                    <p>Please parse a FIX message in the <strong>Read</strong> section first.</p>
+                    <button class="btn btn-primary" onclick="app.showSection('read')">Go to Read Section</button>
+                </div>
+            </div>
+
+            <div class="instructions-section" id="instructionsSection" style="display: none;">
+                <p>Press the Exec Report buttons to generate the corresponding FIX messages. Update any desired field and press <strong>Update</strong> to refresh the FIX message. Fields appearing in <span class="highlight-pink">pink</span> should be updated with actual values for your order.</p>
+            </div>
+
+            <div class="main-content" id="mainContent" style="display: none;">
+                <div class="output-column">
+                    <div class="output-header">
+                        <h3>Generated FIX Message</h3>
+                        <button id="copyBtn" class="btn btn-secondary" onclick="app.copyToClipboard()">
+                            <span>📋 Copy</span>
+                        </button>
+                    </div>
+                    <textarea 
+                        id="resultFix" 
+                        name="resultFix" 
+                        rows="30" 
+                        readonly
+                        aria-label="Generated FIX message output"></textarea>
+                </div>
+
+                <div class="tables-column">
+                    <div class="table-panel collapsible collapsed" id="panelOriginal">
+                        <div class="panel-header" onclick="app.togglePanel('panelOriginal')">
+                            <div style="display: flex; align-items: center; gap: var(--spacing-sm);">
+                                <span class="collapse-icon">▼</span>
+                                <h3>Original Message</h3>
+                            </div>
+                            <div class="button-group" onclick="event.stopPropagation();">
+                                <button id="fixbtnGen" class="btn btn-small" onclick="app.generateFix('original')">FIX</button>
+                                <button class="btn btn-small btn-secondary" onclick="app.showSection('read')">← Back to Read</button>
+                            </div>
+                        </div>
+                        <div class="panel-content">
+                            <div class="table-container">
+                                <table id="tagstableGen" class="tags-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Description</th>
+                                            <th>Tag</th>
+                                            <th>Value</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-panel collapsible" id="panelExecA">
+                        <div class="panel-header" onclick="app.togglePanel('panelExecA')">
+                            <div style="display: flex; align-items: center; gap: var(--spacing-sm);">
+                                <span class="collapse-icon">▼</span>
+                                <h3>Exec Report (A)</h3>
+                            </div>
+                            <div class="button-group" onclick="event.stopPropagation();">
+                                <button id="execA" class="btn btn-small btn-success" onclick="app.createMessage('A')">Ex Rep (A)</button>
+                                <button id="exec4" class="btn btn-small btn-danger" onclick="app.createMessage('4')">Cancel (4)</button>
+                                <button id="exec8" class="btn btn-small btn-warning" onclick="app.createMessage('8')">Reject (8)</button>
+                                <button id="updatebtnA" class="btn btn-small" onclick="app.updateMessage('A')">Update</button>
+                            </div>
+                        </div>
+                        <div class="panel-content">
+                            <div class="table-container">
+                                <table id="tagstable2" class="tags-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Description</th>
+                                            <th>Tag</th>
+                                            <th>Value</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-panel collapsible" id="panelExec0">
+                        <div class="panel-header" onclick="app.togglePanel('panelExec0')">
+                            <div style="display: flex; align-items: center; gap: var(--spacing-sm);">
+                                <span class="collapse-icon">▼</span>
+                                <h3>Exec Report (0)</h3>
+                            </div>
+                            <div class="button-group" onclick="event.stopPropagation();">
+                                <button id="exec0" class="btn btn-small btn-success" onclick="app.createMessage('0')">Ex Rep (0)</button>
+                                <button id="updatebnt0" class="btn btn-small" onclick="app.updateMessage('0')">Update</button>
+                            </div>
+                        </div>
+                        <div class="panel-content">
+                            <div class="table-container">
+                                <table id="tagstable3" class="tags-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Description</th>
+                                            <th>Tag</th>
+                                            <th>Value</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-panel collapsible" id="panelExecF">
+                        <div class="panel-header" onclick="app.togglePanel('panelExecF')">
+                            <div style="display: flex; align-items: center; gap: var(--spacing-sm);">
+                                <span class="collapse-icon">▼</span>
+                                <h3>Exec Report (F)</h3>
+                            </div>
+                            <div class="button-group" onclick="event.stopPropagation();">
+                                <button id="execF" class="btn btn-small btn-success" onclick="app.createMessage('F')">Ex Rep (F)</button>
+                                <button id="execAll" class="btn btn-small btn-info" onclick="app.createMessagesAll()">All in 1</button>
+                                <button id="updatebtnF" class="btn btn-small" onclick="app.updateMessage('F')">Update</button>
+                            </div>
+                        </div>
+                        <div class="panel-content">
+                            <div class="table-container">
+                                <table id="tagstable4" class="tags-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Description</th>
+                                            <th>Tag</th>
+                                            <th>Value</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Help Modal -->
+    <div id="helpModal" class="modal" role="dialog" aria-labelledby="modalTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Help & Instructions</h2>
+                <button class="modal-close" onclick="app.closeHelp()" aria-label="Close help">×</button>
+            </div>
+            <div class="modal-body">
+                <h3>How to Use Fix my FIX</h3>
+                <ol>
+                    <li>Start in the <strong>Read</strong> section: Paste your source FIX message (retrieved from SmartClient) in the input area.</li>
+                    <li>Configure the delimiter codes if needed (default: 46 for input, 10 for output).</li>
+                    <li>Press the <strong>Read & Parse</strong> button to decode the message.</li>
+                    <li>Review the parsed tags in the table below.</li>
+                    <li>Click <strong>Continue to Generation</strong> or switch to the <strong>Generate</strong> section.</li>
+                    <li>Press each of the Exec Report buttons to generate the corresponding Exec Reports (A, 0, F).</li>
+                    <li>Update any desired field and press <strong>Update</strong> to get the updated FIX message.</li>
+                    <li>Fields appearing in <span class="highlight-pink">pink</span> should be updated with actual values for your order.</li>
+                    <li>At each update, timestamp tags (in <span class="highlight-green">green</span>) get refreshed with a new value.</li>
+                    <li>The <strong>All in 1</strong> button allows you to generate all Exec Reports in one go.</li>
+                    <li>Copy the FIX message from the output area to use it further in SmartClient.</li>
+                </ol>
+                <h3>Tag Colors</h3>
+                <ul>
+                    <li><span class="highlight-blue">Blue/Header tags</span>: Header fields</li>
+                    <li><span class="highlight-pink">Pink fields</span>: Fields that should be edited</li>
+                    <li><span class="highlight-green">Green fields</span>: Timestamp fields (auto-refreshed)</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div id="overlay" class="overlay" onclick="app.closeHelp()"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

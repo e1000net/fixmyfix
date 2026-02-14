@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html><head>
+<meta http-equiv="content-type" content="text/html; charset=windows-1252">
+    <!-- 
+        Version 20230322 - v.1.0.30 - Tag 30 Market from 207 initial 
+        Version 20230602 - v.1.0.36 - Select Input Fix message by default
+        Version 20230607 - v.1.0.37 - Removed 103 (Rejection Reason) from all FIX except Reject - Version in Logo hovering
+        Version 20231122 - v.1.0.38 - Tag 44 Definition Limit Price
+        Version 20240408 - v.1.0.39 - Tag 432 Definition Expiration Date & 126 Time
+        Version 20240620 - v.1.0.40 - Tags 64 Deinition Value Date, 75 Definition Trade Date
+        Version 20250213 - v.1.0.41 - Tag 448 Definition Party ID
+        Version 20250424 - v.1.1.00 - Timestamps generated in UTC
+        Version 20250905 - v.1.2.00 - Added button to generate all 3 messages in one click - This Exec Qty, Cumultated Qty and Remain Qty filled as for full execution
+        Version 20251103 - v.1.3.00 - Added value d+1 for tag 64 Value Date to set date to tomorrow
+    -->
+    
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fix my FIX</title>
+<link rel="shortcut icon" href="https://www.imparato.be/dev/fix/fixicon.ico">
+<style>
+    body{
+        background-color: #adc1ea;
+    }
+    h1 {
+        text-align: center;
+        font-family: Arial, Helvetica, sans-serif;
+        padding: 5px;
+        margin: 0;
+        color: white;
+    }
+    h2 {
+        margin: 0; 
+    }
+    input[type=text] {
+        border: 2px solid rgb(90, 88, 88);
+        border-radius: 4px;
+        margin: 8px 0;
+        box-sizing: border-box;
+    }
+    .headinput{
+        font-size:14px;
+        padding: 12px 20px;
+    }
+    .tag{
+        padding: none;
+        font-size: 12px;
+    }
+    .headertag{
+        color:#083287;
+    }
+    #inputFix{
+        background-color: #bcbdc0;
+    }
+    #readtags {
+        background-color: #4f81e5; 
+        color: black; 
+        border: 2px solid white;
+        padding: 15px 32px;
+        text-align: center;
+        text-decoration: none;
+        display: inline-block;
+        font-size: 14px;
+    }
+    #readtags:hover {
+        background-color: #083287;
+        color: white;
+    }
+    #readtags:disabled{
+        background-color: rgb(178, 174, 174);
+        color: white;
+    }
+    .btn {
+        background-color: #4fe5c4; 
+        color: black; 
+        border: 2px solid white;
+        padding: 5px 12px;
+        text-align: center;
+        text-decoration: none;
+        display: inline-block;
+        font-size: 14px;
+        box-shadow: 0 8px 16px 0 rgba(0,0,0,0.2), 0 6px 20px 0 rgba(0,0,0,0.19);
+    }
+   .btn:hover {
+        background-color: #39a991;
+        color: white;
+    }
+    #exec4, #exec8 {
+    background-color: #f44336; 
+    color: white; 
+    border: 2px solid #f7f4f4;
+    }
+    #exec4:hover, #exec8:hover {
+    background-color: white;
+    color: black;
+    }
+    #exec4:disabled, #exec8:disabled{
+        background-color: rgb(178, 174, 174);
+        color: white;
+    }
+    #topheader{
+        background-color: #80a3e8;
+        width: 100%;
+        height: 50px;
+    }
+    
+    .copytags {
+        background-color: #4fe5c4; 
+        color: black; 
+        border: 2px solid white;
+        padding: 5px 12px;
+        text-align: center;
+        text-decoration: none;
+        display: inline-block;
+        font-size: 14px;
+        box-shadow: 0 8px 16px 0 rgba(0,0,0,0.2), 0 6px 20px 0 rgba(0,0,0,0.19);
+    }
+    .copytags:hover {
+        background-color: #39a991;
+        color: white;
+    }
+    .copytags:disabled{
+        background-color: rgb(178, 174, 174);
+        color: white;
+    }
+    #leftside{
+        width: 50%;
+        float: left;
+    }
+    #rightside{
+        width:50%;
+        float: right;
+    }
+    /* Create four equal columns that floats next to each other */
+    .column {
+        float: left;
+        width: 18%;
+        padding: 10px;
+    
+    /* height: 300px; /* Should be removed. Only for demonstration
+    font-size: 17%; */
+    }
+
+    /* Clear floats after the columns */
+    .result:after {
+        content: "";
+        display: table;
+        clear: both;
+    }
+    .logo {
+        float: right;
+    }
+    #overlay {
+        position: fixed; /* Sit on top of the page content */
+        display: none; /* Hidden by default */
+        width: 100%; /* Full width (cover the whole page) */
+        height: 100%; /* Full height (cover the whole page) */
+        top: 0; 
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(0,0,0,0.6); /* Black background with opacity */
+        z-index: 2; /* Specify a stack order in case you're using a different order for other elements */
+        cursor: pointer; /* Add a pointer on hover */
+    }
+
+    #overlaytext{
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        font-size: 1.4vw;
+        color: white;
+        transform: translate(-50%,-50%);
+        -ms-transform: translate(-50%,-50%);
+    }
+</style>
+</head>
+<body>
+<script>
+    var version ="1.3.00";
+    // get input parameters: del = delimiter In char, crlf = true f
+var url_string = window.location.href; 
+var url = new URL(url_string);
+var delimiterIn = url.searchParams.get("del");
+
+var delimiterOut = "\n";
+
+if (delimiterIn==undefined){delimiterIn = String.fromCharCode(46);}
+if (delimiterOut==undefined){delimiterOut = String.fromCharCode(10);}
+
+var tagsDefinition=[];
+    tagsDefinition[   1]=	    "Account ";
+    tagsDefinition[   6]=       "average price";
+    tagsDefinition[   8]=	    "BeginString ";
+    tagsDefinition[   9]=	    "BodyLength ";
+    tagsDefinition[  11]=	    "ClOrdID ";
+    tagsDefinition[  14]=	    "Cumulated Qty ";
+    tagsDefinition[  15]=	    "Currency ";
+    tagsDefinition[  17]=	    "ExecID ";
+    tagsDefinition[  29]=       "Broker Capacity";
+    tagsDefinition[  30]=       "Market Id";
+    tagsDefinition[  31]=	    "This Exec Px ";
+    tagsDefinition[  32]=	    "This Exec Qty ";
+    tagsDefinition[  34]=	    "MsgSeqNum ";
+    tagsDefinition[  35]=	    "MsgType ";
+    tagsDefinition[  37]=	    "OrderID ";
+    tagsDefinition[  38]=	    "OrderQty ";
+    tagsDefinition[  39]=	    "OrdStatus ";
+    tagsDefinition[  40]=	    "OrdType ";
+    tagsDefinition[  41]=	    "OrigClOrdID ";
+    tagsDefinition[  44]=	    "LimitPrice ";
+    tagsDefinition[  48]=       "Instrument ISIN";
+    tagsDefinition[  49]=	    "SenderCompID ";
+    tagsDefinition[  50]=	    "SenderSubID ";
+    tagsDefinition[  52]=	    "SendingTime ";
+    tagsDefinition[  54]=	    "Side ";
+    tagsDefinition[  55]=	    "Symbol ";
+    tagsDefinition[  56]=	    "TargetCompID ";
+    tagsDefinition[  57]=	    "TargetSubID ";
+    tagsDefinition[  60]=	    "TransactTime"; 
+    tagsDefinition[  64]=	    "Value Date"; 
+    tagsDefinition[  75]=	    "Trade Date"; 
+    tagsDefinition[ 100]=       "Market";
+    tagsDefinition[ 103]=	    "OrdRejReason ";
+    tagsDefinition[ 126]=	    "Expiration Time";
+    tagsDefinition[ 142]=	    "SenderLocationID"; 
+    tagsDefinition[ 143]=	    "TargetLocationID"; 
+    tagsDefinition[ 150]=	    "ExecType ";
+    tagsDefinition[ 151]=	    "Remain Qty"; 
+    tagsDefinition[ 194]=	    "LastSpotRate"; 
+    tagsDefinition[ 432]=	    "Expiration Date"; 
+    tagsDefinition[ 448]=	    "Party ID";
+    tagsDefinition[ 461]=	    "CFICode ";
+    tagsDefinition[ 555]=	    "NoLegs ";
+    tagsDefinition[ 556]=	    "LegCurrency"; 
+    tagsDefinition[ 588]=	    "LegSettlDate"; 
+    tagsDefinition[ 600]=	    "LegSymbol ";
+    tagsDefinition[ 608]=	    "LegCFICode ";
+    tagsDefinition[ 624]=	    "LegSide ";
+    tagsDefinition[ 637]=	    "LegLastPx ";
+    tagsDefinition[ 687]=	    "LegQty ";
+    tagsDefinition[1128]=	    "ApplVerID ";
+
+    //tagsDefinition[10]=	"Checksum ";
+
+    var headers = [8, 9, 1128, 35, 49, 142, 56, 34, 52 ]; // tags header for color blue
+    var tagsToEdit = [6, 14, 31, 32, 103, 151];   // tags requiring editing get pink background
+    var timestampTags = [17, 34, 527];       // timestamp tags get refreshed at each Update
+    var bodyExclude =[8,9,10];  // tags excluded from body length
+    var toStripFix = [
+        ["FIXT.1.1", "FIXT_1_1"],
+        ["BU.BE","BU_BE"]
+    ];
+
+    /*  ---------------------------------------------------------------------------------------------
+    var tags2copy  =    [[8,9, 56, 49, 142,52,11,55,48, 22,54, 38,40,15, 59],[8,9,35,49,56,50,52,37,11,55,48,22,54,38,40,15,59,32,31,151,14,6,60],[8,9,35,49,56,50,52,37,11,17,55,48,22,54,38,15,32,31,151,14,6,60]];
+                                |                 |
+                                |  56 copied with the value of 49  i.e. copy 49 into 56             
+                                |                 | 55 is copied with the value from 55
+                                V                 V
+    var tags2copysrc=   [[8,9, 49, 56,  50,52,11,55,48, 22,54, 38,40,15, 59],[8,9,35,49,56,50,52,37,11,55,48,22,54,38,40,15,59,32,31,151,14,6,60],[8,9,35,49,56,50,52,37,11,17,55,48,22,54,38,15,32,31,151,14,6,60]];
+    var tags2add   =    [[35, 37,  17, 150,  39,  32, 31, 151, 14, 6,  60, 34  ], [150,  39, 34, 17],   [ 34, 527,453,  448,  452,    448,  452,                  448, 452, 150,39, 32 ,  31,     30, 29, 75  ,64 ]];
+    var tags2addVal=    [[ 8, "x", "x", "m", "m",  0,  0, "38", 0, 0, "t", "x" ], [ "m" ,"m","x","x" ], [ "x","x",  2, "=PB",   1,"=STEX.TP", 1, "AVALOQ_TRADING_UAT",   3, "m", 2, 100, 111,"=XMIL",  1, "d" ,"d" ]];
+                              "x" = unique value                      "t"=timestamp "m"=message type
+                                                          "38"=value of tag 38
+                           8 value = 8                              
+    var tags2addPos=    [[ 49, 11, 55,  55 , 55,   0,  0,   0,  0, 0,   0,  50 ], [ 55 , 55, 50, 150],  [ 50, 11,  17,   17,   17,     17,  17,                   17,  17, 39,   64, 0,    0,      0, 151, 60 ,55 ]]; 
+                         position of tag to add 0=at end, n = before tag n
+      
+    ATTENTION:
+    - When adding new fields within tags2add, the corresponding value must be added in tags2addVal and the position in tags2addPos
+    - Make sure the tag used for position is existing before the new tag to add, i.e. existing in tag2copy or in tags2add before the new tag
+
+
+    --------------------------------------------------------------------------------------------- */
+
+
+    var tags2copy  =    [[8,9, 56, 49, 142,52,11,55,48, 22,54, 38,40,15, 59],[8,9,35,49,56,50,52,37,11,55,48,22,54,38,40,15,59,32,31,30,151,14,6,60],[8,9,35,49,56,50,52,37,11,55,48,22,54,38,15,30,38],[8,9, 56, 49, 142,52,11,55,48, 22,54, 38,40,15, 59],[8,9, 56, 49, 142,52,11,55,48, 22,54, 38,40,15, 59]];
+    var tags2copysrc=   [[8,9, 49, 56,  50,52,11,55,48, 22,54, 38,40,15, 59],[8,9,35,49,56,50,52,37,11,55,48,22,54,38,40,15,59,32,31,30,151,14,6,60],[8,9,35,49,56,50,52,37,11,55,48,22,54,38,15,30,14],[8,9, 49, 56,  50,52,11,55,48, 22,54, 38,40,15, 59],[8,9, 49, 56,  50,52,11,55,48, 22,54, 38,40,15, 59]];
+    var tags2add   =    [[35, 37,  17, 150,  39,  32, 31, 30,    151, 14, 6,  60, 34  ], [150,  39, 34, 17],   [ 34, 527,  64,    39,  150,   17, 453,  448,  452,      448,    452,                   448, 452,  60,  75, 6,  151,    29,    31, 32 ],[35, 37,  17, 150,  39,  32, 31, 151, 14, 6,  60, 34  ],[35, 37,  17, 150,  39, 103, 151, 14, 6,  60, 34  ]];
+    var tags2addVal=    [[ 8, "x", "x", "m", "m",  0,  0, "207", "38", 0, 0, "t", "x" ], [ "m" ,"m","x","x" ], [ "x","x", "d+1",   2,  "m",   "x",  2, "=PB",   3,"=STEX.TP",     1, "=AVALOQ_TRADING_UAT",   3, "t", "d", 111,  0,     1,   111, "38" ],[ 8, "x", "x", "m", "m",  0,  0, "38", 0, 0, "t", "x" ],[ 8, "x", "x", 8 ,   8, "99", "38",  0, 0, "t", "x"]];
+    var tags2addPos=    [[ 49, 11, 55,  55 , 55,   0,  0,   0,     0,  0, 0,   0,  50 ], [ 55 , 55, 50, 150],  [ 50, 11,   55,    64,   39,   150, 17,   17,   17,        17,    17,                    17,  17,   0,  60, 75,   14,    151,   30, 31 ],[ 49, 11, 55,  55 , 55,   0,  0,   0,  0, 0,   0,  50 ],[ 49, 11, 55,  55 , 55,  55,  0,  0, 0,   0,  50 ]]; // position of tag to add 0=at end, n = before tag n
+
+    var execReport = ["A","0","F","4","8"];
+
+    var tableIn = [];  // [description, tag, tagValue],[description, tag, tagValue],...
+    tableIn[0] = [];
+    var tableOut = []; 
+    tableOut[0] = [];// [msgType][ [description, tag, tagValue],[description, tag, tagValue],...]
+    tableOut[1] = [];// [msgType][ [description, tag, tagValue],[description, tag, tagValue],...]
+    tableOut[2] = [];// [msgType][ [description, tag, tagValue],[description, tag, tagValue],...]
+    tableOut[3] = [];// [msgType][ [description, tag, tagValue],[description, tag, tagValue],...]
+    tableOut[3] = [];// [msgType][ [description, tag, tagValue],[description, tag, tagValue],...]
+
+    var indexUpdateBtnCancel = 0;
+
+    function setDelimiter(dir){
+        if (dir=="in"){
+            delimiterIn = String.fromCharCode(document.getElementById("delimiterCodeIn").value);
+            console.log("Delimiter set to chr("+document.getElementById("delimiterCodeIn").value +")");
+        } else {
+            delimiterOut = String.fromCharCode(document.getElementById("delimiterCodeOut").value);
+            console.log("Delimiter set to chr("+document.getElementById("delimiterCodeOut").value +")");
+        }
+    }
+    function overlayon() {
+        document.getElementById("overlay").style.display = "block";
+    }
+
+    function overlayoff() {
+        document.getElementById("overlay").style.display = "none";
+    }
+
+    function strip(inStr,charCode){
+        var outStr = "";
+        for (var i=0;i<inStr.length;i++){
+            if (inStr.charCodeAt(i)!=charCode) {
+                outStr += inStr.charAt(i);
+            }
+        }
+        return outStr;
+    }
+    function copy2clipboard(elementId){
+        var copyText = document.getElementById(elementId);
+        
+        // Select the text field
+        copyText.select();
+        copyText.setSelectionRange(0, 99999); // For mobile devices
+        var clipboardTxt = strip(copyText.value,13);
+        // Copy the text inside the text field
+        navigator.clipboard.writeText(clipboardTxt);
+        
+        // Alert the copied text
+       // alert("Copied the text: " + copyText.value);
+
+    }
+    function selectText(elementId){
+        var copyText = document.getElementById(elementId);
+        
+        // Select the text field
+        copyText.select();
+        copyText.setSelectionRange(0, 99999); // For mobile devices
+    }
+    function stripFix(fixStr,direction){ // direction "in" or "out", cleans the FIX string
+        if (direction=="in"){
+            var a = 0;
+            var b = 1;
+        } else {
+            var a = 1;
+            var b = 0;
+        }
+        var strippedFix = fixStr;
+        if (delimiterIn == "."){
+            for (var i=0;i<toStripFix.length;i++){
+                strippedFix = strippedFix.replace(toStripFix[i][a], toStripFix[i][b]);
+            }
+        }
+        return strippedFix;
+    }
+    function checksum(sStr) {
+        console.log("calculate checksum" + sStr);
+        var checks = 0;
+        for (var i=0;i<sStr.length;i++){
+            checks += sStr.charCodeAt(i);
+        }
+        checks = checks ;
+        console.log("Checks = "+ checks);
+        
+       return checks%256;
+    }
+    function dateStr(format, offset){
+        // asumes UTC for all time stamps - v 1.1.00
+        //let date_ob = new Date();
+        let date_ob = new Date((new Date()).valueOf() + 1000*3600*24*offset);
+        let dtStr = "";
+        // adjust 0 before single digit date, hours, minutes and seconds
+        let date = ("0" + date_ob.getUTCDate()).slice(-2);
+        // current month
+        let month = ("0" + (date_ob.getUTCMonth() + 1)).slice(-2);
+        // current year
+        let year = date_ob.getUTCFullYear();
+        // current hours
+        let hours = ("0" + (date_ob.getUTCHours() )).slice(-2);
+        // current minutes
+        let minutes = ("0" +(date_ob.getUTCMinutes() )).slice(-2);
+        // current seconds
+        let seconds = ("0" +(date_ob.getUTCSeconds() )).slice(-2);
+        if (format=="d"){
+            dtStr = ""+year + month + date;
+        } else if (format=="t"){
+            dtStr = year + month  + date + "-" + hours + ":" + minutes + ":" + seconds;
+        }
+        // prints date & time in YYYYMMDD  format
+        console.log(dtStr);
+        return dtStr;
+    }
+    function generateFix(tableArray,tableId){ // generates a FIX message based on the table of tags
+        var newFix = "";
+        var bodyFix = "";
+        var headerFix = "";
+        var bodylength = 0;
+        var table = document.getElementById(tableId);
+        //for (var i = 1, row; row = table.rows[i]; i++) { // start at 1 to avoid header row
+        for (var i=0;i<tableArray.length;i++){
+        //iterate through rows
+            //console.log(row);
+            //console.log(row.cells[1]);
+            var tag = parseInt(tableArray[i][1]);
+            var tagTxt = "" + tag + "=";
+            var tagInputValue = document.getElementById(tableId+"_"+i).value; // take the value from the cell as it may have changed
+            if (tagInputValue!=""){     // empty cells not included in FIX
+                if (timestampTags.includes(tag)){  // modify time stamp tags
+                    tagInputValue = parseInt(tagInputValue) + 1; 
+                    document.getElementById(tableId+"_"+i).value = tagInputValue; 
+                }
+                tagTxt += tagInputValue;
+                tableArray[i][2] = tagInputValue;  // updates the table with changed value
+                if (bodyExclude.includes(tag)){ // tags excluded from bodylength
+                    if (tag!=9){
+                        headerFix += tagTxt;
+                        headerFix += delimiterOut;
+                    }
+                } else { // body
+                    bodyFix += tagTxt;
+                    bodyFix += delimiterOut;
+                    
+                }
+            }
+        }
+        console.log(bodyFix);
+        bodylength = bodyFix.length;
+        console.log("-->"+bodylength);
+        //document.getElementById(tableId+"_9").value = bodylength;
+        newFix = headerFix  +"9="+bodylength+delimiterOut;
+    
+        newFix += bodyFix;
+        newFix = stripFix(newFix,"out");
+        var checkSum = checksum(newFix).toString().padStart(3, '0');
+        
+        newFix +=  "10=" + checkSum;
+        document.getElementById("resultFix").value = newFix;
+    }
+    function findTagValue(tag, tableArray){  // retrieves a tag in the table and returns its value
+        var tagValue = ""; //tag + " NOT FOUND";
+        console.log("Find "+tag+ "in ...");
+        console.log(tableArray);
+        for (var i=0;i<tableArray.length;i++){
+            if (parseInt(tableArray[i][1])==tag){
+                tagValue = tableArray[i][2];
+            }
+        }
+        return tagValue;
+    }
+    function findTagId(tag, tableArray){   // retrieves a tag in the table and returns its index
+        for (var i=0;i<tableArray.length;i++){
+            if (tableArray[i][1]==tag){
+                return i;
+            }
+        }
+    }
+    function copyTags(arrayIn, arrayOut,msgTypeIndex){ // Copies tags for new message in new table
+        for (i=0;i<tags2copy[msgTypeIndex].length;i++){    
+            var tag = parseInt(tags2copy[msgTypeIndex][i]);
+            var fromTag = parseInt(tags2copysrc[msgTypeIndex][i]);
+            var tagValue = findTagValue(tag,arrayIn);
+            console.log(tag +" => "+fromTag+" = "+tagValue);
+        
+            var arrayElement = [tagsDefinition[fromTag],fromTag,tagValue];
+            arrayOut[msgTypeIndex].push(arrayElement);
+            
+            }
+            console.log(arrayIn);
+            console.log(arrayOut);
+        }
+        //table2html(arrayOut,tableId2); 
+    
+
+    function addTags(arrayIn, arrayOut, tableId, msgTypeIndex){  // add new tags into the table
+        //var table = document.getElementById(tableId);
+        console.log(arrayOut);
+        for (var i=0;i<tags2add[msgTypeIndex].length;i++){
+            var tag = tags2add[msgTypeIndex][i];
+            var tagConversion = tags2addVal[msgTypeIndex][i];
+            console.log("Adding tag "+tag+ " as "+tagConversion);
+            var tagValue;
+            if (tagConversion=="x"){  // unique
+                tagValue =  Date.now();
+                tagValue = ""+ tag+ tagValue;
+            } else if (tagConversion =="t"){  // timestamp
+                tagValue = dateStr("t",0);
+                //tagValue = ""+  tagValue;
+            }else if (tagConversion =="d"){  // YYYYMMDD
+                tagValue = dateStr("d",0);
+            }else if (tagConversion =="d+1"){  // YYYYMMDD + 1 day
+                tagValue = dateStr("d",1);
+            }else if (tagConversion =="m"){  // message type e.g. A, 0, F
+                tagValue = execReport[msgTypeIndex];
+            }else if (tagConversion =="-"){  // message empty
+                tagValue = "";     
+            }else if (tagConversion +0 == tagConversion) { // integer value means the tag value
+                tagValue = tagConversion;
+            } else { // string refers to a tag number e.g. "39" or a constant
+                if (tagConversion.charAt(0)=="="){  // constant
+                    tagValue = tagConversion.substr(1,tagConversion.length-1);
+                } else {
+                    tagValue = findTagValue(tagConversion,arrayIn);
+                    console.log("TagValue = "+tagValue);
+                }
+                //document.getElementById("tagstable_"+tagConversion).value
+            }
+            var arrayElement = [tagsDefinition[tag],tag,tagValue];
+            console.log("Adding "+ arrayElement);
+            if (tags2addPos[msgTypeIndex][i]==0){  // append
+                arrayOut[msgTypeIndex].push(arrayElement);
+            } else {                              //  insert
+                console.log("INSERT before "+tags2addPos[msgTypeIndex][i]+ "= "+ findTagId(tag,arrayOut[msgTypeIndex]));
+                arrayOut[msgTypeIndex].splice(findTagId(tags2addPos[msgTypeIndex][i],arrayOut[msgTypeIndex]),0,arrayElement);
+            }
+            console.log(arrayOut[msgTypeIndex]);
+            //intotable(tag, tableId);
+            //document.getElementById(tableId+"_"+tag).value = tagValue;
+        }
+        //table2html(tableArray,tableId);
+    }
+    function createMessage(messageType,tbIn,tbOut,tableId,btnId){  // generates a FIX 8 message of type A, 0 or F (respectively messageType 0,1,2)
+        document.getElementById(btnId).disabled = 'true'; 
+        if (btnId=='exec4'){
+            document.getElementById('execA').disabled = 'true'; 
+            document.getElementById('exec8').disabled = 'true'; 
+            indexUpdateBtnCancel = 3; // changes the value of the tableOut index in case of Cancel 
+        } else if (btnId=='execA'){
+            document.getElementById('exec4').disabled = 'true'; 
+            document.getElementById('exec8').disabled = 'true'; 
+        } else if (btnId=='exec8'){
+            document.getElementById('execA').disabled = 'true'; 
+            document.getElementById('exec4').disabled = 'true'; 
+
+            indexUpdateBtnCancel = 4; // changes the value of the tableOut index in case of Cancel or Reject
+        }
+        var msTypeIndex = execReport.indexOf(messageType);
+        console.log("New message 8"+messageType+" ="+msTypeIndex);
+        tbOut[msTypeIndex] = []// [msgType][ [description, tag, tagValue],[description, tag, tagValue],...]
+        copyTags(tbIn, tbOut,msTypeIndex);
+        addTags(tbIn, tbOut,tableId,msTypeIndex);
+        table2html(tbOut[msTypeIndex],tableId);
+        generateFix(tbOut[msTypeIndex],tableId);
+    }
+
+    function createMessagesAll(){ // creates all 3 messages A, 0, F
+        createMessage('A',tableIn[0],tableOut,'tagstable2','execA');
+        createMessage('0',tableOut[0],tableOut,'tagstable3','exec0');
+        createMessage('F',tableOut[1], tableOut,'tagstable4','execF');
+        document.getElementById('execAll').disabled = 'true'; 
+    }
+     
+    function table2html(arrayIn,tableId){  // creates or updates the html table with id=tableId
+        for (i=0; i<arrayIn.length;i++){
+            var tag = parseInt(arrayIn[i][1]);
+            var tagValue = arrayIn[i][2];         
+                descr = tagsDefinition[tag];
+                //console.log("Descr: "+ descr);
+                const newRow = document.createElement("tr");
+                const newCellDesc = document.createElement("td");
+                const newCell = document.createElement("td");
+                const newCell2 = document.createElement("td");
+                if (headers.includes(tag)){ // headers
+                    //console.log("This is a headertag class");
+                    newCellDesc.className="headertag";
+                }
+                const cellInput = document.createElement("input");
+                cellInput.value = "";
+                cellInput.type = "text";
+                cellInput.className = "tag";
+                cellInput.id = tableId+"_"+i;
+                
+                // Create a text node:
+                const cellText= document.createTextNode(tag);
+                const cellTextDescr= document.createTextNode(descr);
+                
+                // Append text node to "td" element:
+                newCellDesc.appendChild(cellTextDescr);
+                newCell.appendChild(cellText);
+                newCell2.appendChild(cellInput);
+            
+                // Append Cells to "tr" element
+                newRow.appendChild(newCellDesc);
+                newRow.appendChild(newCell);
+                newRow.appendChild(newCell2);
+            
+
+                // Insert  child:
+                const list = document.getElementById(tableId);
+                list.appendChild(newRow);
+                document.getElementById(tableId+"_"+i).value = tagValue;
+                if (tagsToEdit.includes(tag)){ // must edit -> pink backgound
+                    document.getElementById(tableId+"_"+i).style.backgroundColor = "pink";
+                }
+                if (timestampTags.includes(tag)){
+                    document.getElementById(tableId+"_"+i).style.backgroundColor = "lightgreen";
+                }
+            
+        }
+    }  
+    function readFIX(fixStr,delimiter,tableId){  // reads the FIX input and adds to table array, then build the html tableId
+        document.getElementById("readtags").disabled = 'true';
+
+        var strippedFixStr = stripFix(fixStr.substring( fixStr.search("8=FIX")) ,"in");
+        var partsArray = strippedFixStr.split(delimiter);
+        console.log(partsArray);
+        var l = partsArray.length;
+        for (var i=0;i<l;i++){
+            var part = partsArray[i];
+            var p = part.search("=");
+            if (p>-1){ // found "="
+                var tagValue = part.substring(p+1);
+                var tag = part.substring(0,p);
+                if (tag!="10"){
+                    //updatetable(tag,tagValue);
+                    tableIn[0].push([tagsDefinition[parseInt(tag)],tag,tagValue])
+                    //intotable(tag,"tagstable");
+                    //document.getElementById(tableId+"_"+tag).value = tagValue;
+                }
+            }
+        }
+        table2html(tableIn[0],"tagstable");
+    }
+</script>
+    <div id="topheader">
+        <img src="Fix%20my%20FIX_fichiers/fix_icon.png" id="logo" class="logo" width="50px" onclick="overlayon();" title="Version: 1.3.00">
+        <h1>Exec Report FIX Messages</h1>
+        <script>document.getElementById('logo').title = "Version: "+version;</script>
+    </div>
+    
+    <p style="text-align:right;margin:0;">Click the top right FIX icon for Help. </p>
+    <p>Enter your FIX message and press Read button to decode it. <br>
+    Delimter code in and out can be specified by its ASCII code.</p>
+    <label for="delimiterCodeIn">Delimiter Code IN:</label>
+    <input type="text" id="delimiterCodeIn" name="delimiterCodeIn" onchange="setDelimiter('in');" size="4" value="46">
+    <label for="delimiterCodeOut">Delimiter Code OUT:</label>
+    
+    <input type="text" id="delimiterCodeOut" name="delimiterCodeOut" onchange="setDelimiter('out');" size="4" value="10">
+    <script>
+        document.getElementById('delimiterCodeIn').value = delimiterIn.charCodeAt(0);
+        document.getElementById('delimiterCodeOut').value = delimiterOut.charCodeAt(0);
+    </script>
+    <br>
+    <h2>FIX Message:</h2>
+    <textarea type="text" id="inputFix" name="inputFix" class="headinput" rows="3" cols="150"></textarea><br>
+    
+    <button id="readtags" class="btn" onclick="readFIX(document.getElementById('inputFix').value,delimiterIn,'tagstable');">Read</button><br>
+    <p>Modify any tag and press FIX button, to get the changed FIX message. <br>
+    Or Press the Exec Report buttons to generate the corresponding FIX 
+message. Update button to update the FIX after changing a field.</p>
+    <script>selectText('inputFix');</script>
+   
+    <div id="overlay" onclick="overlayoff()">
+        <div id="overlaytext">
+            Paste your source FIX (retrieved from SmartClient) message in the gray input area<br>
+            and Press the Read button.<br>
+            <br>
+            Subsequently press each of the Exec Report buttons to generate the corresponding Exec Reports 8 A, 0, F<br>
+            Update any desired field and press Update button to get the updated FIX Message. <br>
+            Fields appearing in Pink should be updated with the actual values for your order.<br><br>
+            At each update, timestamp tags (in green) get refreshed with a new value.<br>
+            Allin1 button allows to generate all Exec Reports in one go.<br>
+            <br>
+            Copy the FIX message from the left-side text area to use it further in the SmartClient.<br><br>
+            Use the delimiter IN and OUT codes to define the desired delimitor ASCII code. <br>
+            <br>
+            Reject an order by pressing the Reject button to generate the FIX message for rejection by the broker.<br>
+            To Confirm cancel request, Press the Cancel (5) button to generate the FIX for cancellation confirmation.<br>
+            <br>
+            Enjoy!<br>
+            <br>
+            
+        </div>
+    </div>
+    
+    <!--Checksum: <p id="check">??</p>-->
+    <div class="result">
+        <div class="column">
+            <button id="copy" class="btn" onclick="copy2clipboard('resultFix');">Copy</button><br>
+            <textarea type="text" id="resultFix" name="resultFix" rows="50" cols="20" class="headinput"></textarea>
+        </div>
+        <div class="column">
+            <button id="fixbtn" class="btn" onclick="generateFix(tableIn[0], 'tagstable');">FIX</button>
+            <table id="tagstable">
+                <tbody><tr>
+                    <th>Description</th>
+                    <th>Tag</th>
+                    <th>Value</th>
+                </tr>
+            </tbody></table>
+        </div>
+        <div class="column">
+            <button id="execA" class="copytags" onclick="createMessage('A',tableIn[0],tableOut,'tagstable2','execA');">Ex Rep (A)</button>
+            <button id="exec4" class="copytags" onclick="createMessage('4',tableIn[0],tableOut,'tagstable2','exec4');">Cancel (4)</button>
+            <button id="exec8" class="copytags" onclick="createMessage('8',tableIn[0],tableOut,'tagstable2','exec8');">Reject (8)</button>
+            <!--
+            <button id="cheksum" class="btn" onclick="writeTags(tableOut[0],'tagstable2');">Checksum</button>
+            -->
+            <button id="updatebtnA" class="btn" onclick="generateFix(tableOut[indexUpdateBtnCancel],'tagstable2');">Update</button>
+            <table id="tagstable2">
+                <tbody><tr>
+                    <th>Description</th>
+                    <th>Tag</th>
+                    <th>Value</th>
+                </tr>
+            </tbody></table>
+        </div>
+        <div class="column">
+            <button id="exec0" class="copytags" onclick="createMessage('0',tableOut[0],tableOut,'tagstable3','exec0');">Ex Rep (0)</button>
+            <!--
+            <button id="cheksum" class="btn" onclick="writeTags(tableOut[0],'tagstable2');">Checksum</button>
+            -->
+            <button id="updatebnt0" class="btn" onclick="generateFix(tableOut[1],'tagstable3');">Update</button>
+            <table id="tagstable3">
+                <tbody><tr>
+                    <th>Description</th>
+                    <th>Tag</th>
+                    <th>Value</th>
+                </tr>
+            </tbody></table>
+        </div>
+        <div class="column">
+            <button id="execF" class="copytags" onclick="createMessage('F',tableOut[1], tableOut,'tagstable4','execF');">Ex Rep (F)</button>
+            <button id="execAll" class="copytags" onclick="createMessagesAll();">Ex Rep (F) ALLin1</button>
+            <button id="updatebtnF" class="btn" onclick="generateFix(tableOut[2],'tagstable4');">Update</button>
+            
+            <table id="tagstable4">
+                <tbody><tr>
+                    <th>Description</th>
+                    <th>Tag</th>
+                    <th>Value</th>
+                </tr>
+            </tbody></table>
+        </div>
+    </div>
+    
+
+</body></html>

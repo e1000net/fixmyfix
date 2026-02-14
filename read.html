@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Read FIX Message - Fix my FIX</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="shortcut icon" href="Fix my FIX_fichiers/fix_icon.png">
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <h1>Read FIX Message</h1>
+            <div class="header-actions">
+                <nav class="nav-links">
+                    <a href="read.html" class="nav-link active">Read</a>
+                    <a href="generate.html" class="nav-link">Generate</a>
+                </nav>
+                <button class="help-btn" id="helpBtn" aria-label="Show help">
+                    <img src="Fix my FIX_fichiers/fix_icon.png" alt="FIX Icon" width="40" height="40">
+                    <span class="version-badge" id="versionBadge">v1.3.00</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="intro-section">
+            <p class="help-text">Click the FIX icon in the header for help.</p>
+            <p>Enter your FIX message and press <strong>Read</strong> to decode it.</p>
+            <p>Delimiter codes can be specified by their ASCII code.</p>
+        </section>
+
+        <section class="config-section">
+            <div class="config-group">
+                <label for="delimiterCodeIn">Delimiter Code IN:</label>
+                <input type="number" id="delimiterCodeIn" name="delimiterCodeIn" value="46" min="0" max="255" aria-describedby="delimiterInHelp">
+                <small id="delimiterInHelp" class="help-text">ASCII code (default: 46 = '.')</small>
+            </div>
+            <div class="config-group">
+                <label for="delimiterCodeOut">Delimiter Code OUT:</label>
+                <input type="number" id="delimiterCodeOut" name="delimiterCodeOut" value="10" min="0" max="255" aria-describedby="delimiterOutHelp">
+                <small id="delimiterOutHelp" class="help-text">ASCII code (default: 10 = newline)</small>
+            </div>
+        </section>
+
+        <section class="input-section">
+            <h2>FIX Message Input</h2>
+            <div class="input-wrapper">
+                <textarea 
+                    id="inputFix" 
+                    name="inputFix" 
+                    rows="8" 
+                    placeholder="Paste your FIX message here (e.g., 8=FIXT.1.1|9=123|35=A|...)"
+                    aria-label="FIX message input"></textarea>
+            </div>
+            <div class="button-group-center">
+                <button id="fillDefaultBtn" class="btn btn-secondary btn-large" onclick="app.fillDefaultValue()">
+                    <span>📝 Fill with Default</span>
+                </button>
+                <button id="readtags" class="btn btn-primary btn-large" onclick="app.readFIX()">
+                    <span>📖 Read & Parse</span>
+                </button>
+                <button id="continueBtnTop" class="btn btn-success btn-large" onclick="app.continueToGenerate()" style="display: none;">
+                    <span>→ Continue to Generation</span>
+                </button>
+            </div>
+        </section>
+
+        <section class="parsed-section" id="parsedSection" style="display: none;">
+            <div class="section-header">
+                <h2>Parsed FIX Message</h2>
+                <p class="success-message">✓ Message parsed successfully! Review the tags below and proceed to generation.</p>
+            </div>
+            
+            <div class="table-panel">
+                <div class="panel-header">
+                    <h3>Original Message Tags</h3>
+                    <div class="button-group">
+                        <button id="fixbtn" class="btn btn-small" onclick="app.generateFix('original')">Generate FIX</button>
+                        <button id="continueBtn" class="btn btn-small btn-success" onclick="app.continueToGenerate()">
+                            Continue to Generation →
+                        </button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table id="tagstable" class="tags-table">
+                        <thead>
+                            <tr>
+                                <th>Description</th>
+                                <th>Tag</th>
+                                <th>Value</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="output-section" id="outputSection" style="display: none;">
+                <div class="output-header">
+                    <h3>Generated FIX Message</h3>
+                    <button id="copyBtn" class="btn btn-secondary" onclick="app.copyToClipboard()">
+                        <span>📋 Copy</span>
+                    </button>
+                </div>
+                <textarea 
+                    id="resultFix" 
+                    name="resultFix" 
+                    rows="15" 
+                    readonly
+                    aria-label="Generated FIX message output"></textarea>
+            </div>
+        </section>
+    </main>
+
+    <!-- Help Modal -->
+    <div id="helpModal" class="modal" role="dialog" aria-labelledby="modalTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Help & Instructions - Read Page</h2>
+                <button class="modal-close" onclick="app.closeHelp()" aria-label="Close help">×</button>
+            </div>
+            <div class="modal-body">
+                <h3>How to Read a FIX Message</h3>
+                <ol>
+                    <li>Paste your source FIX message (retrieved from SmartClient) in the input area.</li>
+                    <li>Configure the delimiter codes if needed (default: 46 for input, 10 for output).</li>
+                    <li>Press the <strong>Read & Parse</strong> button to decode the message.</li>
+                    <li>Review the parsed tags in the table below.</li>
+                    <li>You can edit tag values if needed and generate a new FIX message.</li>
+                    <li>Click <strong>Continue to Generation</strong> to proceed to the message generation page.</li>
+                </ol>
+                <h3>Tag Colors</h3>
+                <ul>
+                    <li><span class="highlight-blue">Blue/Header tags</span>: Header fields</li>
+                    <li><span class="highlight-pink">Pink fields</span>: Fields that should be edited</li>
+                    <li><span class="highlight-green">Green fields</span>: Timestamp fields (auto-refreshed)</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div id="overlay" class="overlay" onclick="app.closeHelp()"></div>
+
+    <script src="app.js"></script>
+    <script>
+        // Initialize for read page
+        if (app.initRead) {
+            app.initRead();
+        }
+    </script>
+</body>
+</html>
