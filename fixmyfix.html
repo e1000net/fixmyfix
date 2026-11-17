@@ -12,6 +12,7 @@
         Version 20250424 - v.1.1.00 - Timestamps generated in UTC
         Version 20250905 - v.1.2.00 - Added button to generate all 3 messages in one click - This Exec Qty, Cumultated Qty and Remain Qty filled as for full execution
         Version 20251103 - v.1.3.00 - Added value d+1 for tag 64 Value Date to set date to tomorrow
+        Version 20261117 - v.1.4.00 - Added FIX meaning text  
     -->
     
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -139,7 +140,13 @@
     /* height: 300px; /* Should be removed. Only for demonstration
     font-size: 17%; */
     }
-
+    #fixMeaning {
+        margin-left: 15px;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 18px;
+        font-weight: bold;
+        color: #083287;
+    }
     /* Clear floats after the columns */
     .result:after {
         content: "";
@@ -176,7 +183,7 @@
 </head>
 <body>
 <script>
-    var version ="1.3.00";
+    var version ="1.4.00";
     // get input parameters: del = delimiter In char, crlf = true f
 var url_string = window.location.href; 
 var url = new URL(url_string);
@@ -600,6 +607,86 @@ var tagsDefinition=[];
             
         }
     }  
+    function showFixMeaning(tableArray) {
+
+        const msgTypes = {
+            "0": "Heartbeat",
+            "1": "Test Request",
+            "2": "Resend Request",
+            "3": "Reject",
+            "4": "Sequence Reset",
+            "5": "Logout",
+            "8": "Execution Report",
+            "9": "Order Cancel Reject",
+            "A": "Logon",
+            "D": "New Order Single",
+            "E": "New Order List",
+            "F": "Order Cancel Request",
+            "G": "Order Cancel/Replace Request",
+            "H": "Order Status Request",
+            "j": "Business Message Reject",
+            "AE": "Trade Capture Report",
+            "AR": "Trade Capture Report Ack"
+        };
+
+        const execTypes = {
+            "0": "New",
+            "1": "Partial Fill",
+            "2": "Fill",
+            "3": "Done for Day",
+            "4": "Canceled",
+            "5": "Replaced",
+            "6": "Pending Cancel",
+            "7": "Stopped",
+            "8": "Rejected",
+            "9": "Suspended",
+            "A": "Pending New",
+            "B": "Calculated",
+            "C": "Expired",
+            "D": "Restated",
+            "E": "Pending Replace",
+            "F": "Trade",
+            "G": "Trade Correct",
+            "H": "Trade Cancel",
+            "I": "Order Status"
+        };
+
+        const ordStatuses = {
+            "0": "New",
+            "1": "Partially Filled",
+            "2": "Filled",
+            "3": "Done for Day",
+            "4": "Canceled",
+            "5": "Replaced",
+            "6": "Pending Cancel",
+            "7": "Stopped",
+            "8": "Rejected",
+            "9": "Suspended",
+            "A": "Pending New",
+            "B": "Calculated",
+            "C": "Expired",
+            "D": "Accepted for Bidding",
+            "E": "Pending Replace"
+        };
+
+        const msgType = findTagValue(35, tableArray);
+        const execType = findTagValue(150, tableArray);
+        const ordStatus = findTagValue(39, tableArray);
+
+        let meaning = [];
+
+        if (msgType !== "")
+            meaning.push(msgTypes[msgType] || "MsgType " + msgType);
+
+        if (execType !== "")
+            meaning.push(execTypes[execType] || "ExecType " + execType);
+
+        if (ordStatus !== "")
+            meaning.push(ordStatuses[ordStatus] || "OrdStatus " + ordStatus);
+
+        document.getElementById("fixMeaning").textContent =
+            meaning.join(" | ");
+    }
     function readFIX(fixStr,delimiter,tableId){  // reads the FIX input and adds to table array, then build the html tableId
         document.getElementById("readtags").disabled = 'true';
 
@@ -622,6 +709,8 @@ var tagsDefinition=[];
             }
         }
         table2html(tableIn[0],"tagstable");
+        showFixMeaning(tableIn[0]); // NEW meaning of the FIX message
+
     }
 </script>
     <div id="topheader">
@@ -646,7 +735,11 @@ var tagsDefinition=[];
     <h2>FIX Message:</h2>
     <textarea type="text" id="inputFix" name="inputFix" class="headinput" rows="3" cols="150" ></textarea><br>
     
-    <button id="readtags" class="btn" onclick="readFIX(document.getElementById('inputFix').value,delimiterIn,'tagstable');">Read</button><br>
+    <button id="readtags" class="btn" onclick="readFIX(document.getElementById('inputFix').value,delimiterIn,'tagstable');">
+        Read
+    </button>
+    <span id="fixMeaning"></span><br>
+
     <p>Modify any tag and press FIX button, to get the changed FIX message. <br />
     Or Press the Exec Report buttons to generate the corresponding FIX message. Update button to update the FIX after changing a field.</p>
     <script>selectText('inputFix');</script>
