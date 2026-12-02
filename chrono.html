@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Chronometer</title>
+
+<script>
+    var startTime = new Date();
+    var chronoCount = 0;
+    var chronos = [];
+    chronos[0] = "00:00:00.0";
+    var chrono;
+</script>
+<style>
+    body{
+        background-color: #adc1ea;
+    }
+    h1 {
+        text-align: center;
+        font-family: Arial, Helvetica, sans-serif;
+        padding: 5px;
+        margin: 0;
+        color: white;
+    }
+    h2 {
+        margin: 0; 
+    }
+   
+   
+    .btn {
+        background-color: #4fe5c4; 
+        color: black; 
+        border: 2px solid white;
+        padding: 5px 12px;
+        text-align: center;
+        text-decoration: none;
+        display: inline-block;
+        font-size: 14px;
+        box-shadow: 0 8px 16px 0 rgba(0,0,0,0.2), 0 6px 20px 0 rgba(0,0,0,0.19);
+    }
+   .btn:hover {
+        background-color: #39a991;
+        color: white;
+    }
+    #stopbtn{
+        background-color: red;
+    }
+    #lapbtn{
+        background-color: rgb(112, 71, 247);
+    }
+    #topheader{
+        background-color: #80a3e8;
+        width: 100%;
+        height: 50px;
+    }
+    #startbtn:disabled{
+        background-color: rgb(178, 174, 174);
+        color: white;
+    }
+    #lapbtn:disabled{
+        background-color: rgb(178, 174, 174);
+        color: white;
+    }
+
+
+    /* Clear floats after the columns */
+    .result:after {
+        content: "";
+        display: table;
+        clear: both;
+    }
+    .logo {
+        float: right;
+    }
+    
+</style>
+</head>
+<body>
+<script>
+    function timeStr(){
+        var tStr = "";
+        let duration = new Date() - startTime;
+        
+        var milliseconds = Math.floor((duration % 1000) / 100);
+        var seconds = Math.floor((duration / 1000) % 60);
+        var minutes = Math.floor((duration / (1000 * 60)) % 60);
+        var hours = Math.floor((duration / (1000 * 60 * 60)) % 24);
+
+        hours = (hours < 10) ? "0" + hours : hours;
+        minutes = (minutes < 10) ? "0" + minutes : minutes;
+        seconds = (seconds < 10) ? "0" + seconds : seconds;
+
+       tStr = hours + ":" + minutes + ":" + seconds + "." + milliseconds;
+       return tStr;
+    }
+    function resetchrono(){
+        location.reload();
+    }
+    function updatechrono(){
+        
+        document.getElementById("time").innerHTML =  timeStr();
+    }
+    function startchrono(){
+        document.getElementById('startbtn').disabled = true; 
+        document.getElementById('lapbtn').disabled = false; 
+        chronos[chronoCount] = "00:00:00.0";
+        startTime = new Date ();
+        addlapHtml();
+        /*
+        document.getElementById("lap"+chronoCount).value = chronos[chronoCount];
+        document.getElementById("btn"+chronoCount).onclick = function() {
+            lapchrono();
+        };
+        */
+        chronoCount++;
+        chrono = window.setInterval(updatechrono,10);
+    }
+    function stopchrono(){
+        clearInterval(chrono);
+        document.getElementById('startbtn').disabled = false; 
+        document.getElementById('lapbtn').disabled = true; 
+    }
+    function addlapHtml(){
+        descr = "Lap "+ chronoCount;
+        
+        const newRow = document.createElement("tr");
+
+        const newCellDesc = document.createElement("td");
+        const newCell = document.createElement("td");
+        //const newCellBtn = document.createElement("td");
+       
+        const cellInput = document.createElement("input");
+        cellInput.value = "Fill";
+        cellInput.type = "text";
+        cellInput.className = "tag";
+        cellInput.id = "lap"+chronoCount;
+        
+        // Create a text node:
+        const cellText= document.createTextNode( chronos[chronoCount] );
+        /*
+        const cellBtn= document.createElement("button");
+        cellBtn.className = "lapbtn";
+        cellBtn.innerHTML = "Lap";
+        cellBtn.id = "btn"+chronoCount;
+        */
+        
+        // Append  nodes to "td" element:
+        newCellDesc.appendChild(cellInput);
+        newCell.appendChild(cellText);  // chrono
+        //newCellBtn.appendChild(cellBtn);  // button
+    
+        // Append Cells to "tr" element
+        newRow.appendChild(newCellDesc);
+        newRow.appendChild(newCell);
+        //newRow.appendChild(newCellBtn);
+    
+
+        // Insert  child:
+        const list = document.getElementById("lapstable");
+        list.appendChild(newRow);
+        
+        
+    }
+    function lapchrono(){
+        console.log("Lap Requested");
+        chronos[chronoCount] = timeStr();
+              
+        addlapHtml();
+        document.getElementById("lap"+chronoCount).value = chronos[chronoCount];
+        
+        chronoCount++;
+    }
+</script>
+    <div id="topheader">
+        <img src="chrono_icon.png" class="logo" width="50px" >
+        <h1>Step Chronometer</h1>
+    </div>
+    <br />
+    <h2>Step Chrono</h2>
+    
+    
+    <!--Checksum: <p id="check">??</p>-->
+    <div class="result">
+        
+        <div class="column">
+            <button id="startbtn" class="btn" onclick="startchrono();">START</button>
+            <button id="lapbtn" class="btn" onclick="lapchrono();" disabled='true'>LAP</button>
+            <button id="stopbtn" class="btn" onclick="stopchrono();">STOP</button>
+            <button id="stopbtn" class="btn" onclick="resetchrono();">RESET</button>
+            <table id="lapstable">
+            <p id="time">00:00:00.0</p>   
+            </table>
+        </div>
+       
+    </div>
+    
+</body>

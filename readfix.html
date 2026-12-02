@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<style>
+    input[type=text] {
+        
+        padding: 12px 20px;
+        margin: 8px 0;
+        box-sizing: border-box;
+    }
+</style>
+</head>
+<body>
+<script>
+    // get input parameters: W= width in pixels and H= heigth in pixels
+var url_string = window.location.href; 
+var url = new URL(url_string);
+var delimiterChar = url.searchParams.get("del");
+
+
+    function checksum(sStr) {
+        console.log("calculate checksum" + sStr);
+        var checks = 0;
+        for (var i=0;i<sStr.length;i++){
+            checks += sStr.charCodeAt(i);
+        }
+        checks = checks ;
+        console.log("Checks = "+ checks);
+        //document.getElementById("check").innerHTML = checks%256;
+        //var fixStr = sStr + ".10=" + checks%256;
+        /*
+        var FIXtext = document.getElementById("resultFix")
+        FIXtext.value = fixStr;
+        FIXtext.select();
+        navigator.clipboard.writeText(FIXtext.value);
+        */
+       return checks%256;
+    }
+    function writeTags(){
+        var newFix = "";
+        var table = document.getElementById("tagstable");
+        for (var i = 1, row; row = table.rows[i]; i++) { // start at 1 to avoid header row
+        //iterate through rows
+        //rows would be accessed using the "row" variable assigned in the for loop
+            //for (var j = 0, col; col = row.cells[j]; j++) {
+                //iterate through columns
+                //columns would be accessed using the "col" variable assigned in the for loop
+            //}  
+            //console.log(row);
+            //console.log(row.cells[1]);
+            newFix += row.cells[0].innerHTML+"=";
+            newFix += row.cells[1].childNodes[0].value;
+            newFix += delimiterChar;
+
+        }
+        var checkSum = checksum(newFix);
+        newFix += ".10=" + checkSum;
+        document.getElementById("resultFix").value = newFix;
+    }
+    function intotable(tag,valTag){
+        if (!document.getElementById(tag)){
+            // adds ropes and x,y pos to table on screen
+            const newRow = document.createElement("tr");
+            const newCell = document.createElement("td");
+            const newCell2 = document.createElement("td");
+            const cellInput = document.createElement("input");
+            cellInput.value = valTag;
+            cellInput.id = tag;
+            //cellInput.onchange="writeTags();"
+            
+            // Create a text node:
+            const cellText= document.createTextNode(tag);
+            const cellText2= document.createTextNode(valTag);
+        
+            // Append text node to "td" element:
+            newCell.appendChild(cellText);
+            newCell2.appendChild(cellInput);
+        
+            // Append Cells to "tr" element
+            newRow.appendChild(newCell);
+            newRow.appendChild(newCell2);
+        
+
+            // Insert  child:
+            const list = document.getElementById("tagstable");
+            list.appendChild(newRow);
+
+        }
+    }   
+    function readtags(fixStr,delimiter){
+        console.log(partsArray);
+        var partsArray = fixStr.split(delimiter);
+        var l = partsArray.length;
+        for (var i=0;i<l;i++){
+            var part = partsArray[i];
+            var p = part.search("=");
+            if (p>-1){ // found "="
+                var tagValue = part.substring(p+1);
+                var tag = part.substring(0,p);
+                if (tag!="10"){
+                    intotable(tag,tagValue);
+                    document.getElementById(tag).value = tagValue;
+                }
+            }
+        }
+    }
+</script>
+    <h1>Read FIX Messages</h1>
+    <label for="inputFix">FIX Message:</label>
+    <input type="text" id="inputFix" name="inputFix"  />
+    <button id="readtags" onclick="readtags(document.getElementById('inputFix').value,delimiterChar);">Read</button><br>
+  
+    <button id="cheksum" onclick="writeTags();">Checksum</button>
+    
+    <input type="text" id="resultFix" name="resultFix" size="150">
+    <!--Checksum: <p id="check">??</p>-->
+    <table id="tagstable">
+        <tr>
+            <th>Tag</th>
+            <th>Value</th>
+        </tr>
+    </table>
+</body>
